@@ -19,11 +19,11 @@ public class Livre {
         this.statut = StatutLivre.DISPONIBLE;
     }
 
-    public static Livre ajouter (Isbn isbn, String titre){
-        return new Livre(isbn,titre);
+    public static Livre ajouter(Isbn isbn, String titre) {
+        return new Livre(isbn, titre);
     }
 
-    public void emprunter(String emprunteur, LocalDate date){
+    public void emprunter(String emprunteur, LocalDate date) {
         if (!statut.peutEtreEmprunte()) {
             throw new LivreNonDisponibleException(
                     "Le livre " + isbn + " n'est pas disponible (statut : " + statut + ")"
@@ -55,10 +55,38 @@ public class Livre {
         this.statut = StatutLivre.RETIRE;
     }
 
-    public Isbn getIsbn()            { return isbn; }
-    public String getTitre()           { return titre; }
-    public StatutLivre getStatut()     { return statut; }
-    public String getEmprunteur()      { return emprunteur; }
-    public LocalDate getDateEmprunt()  { return dateEmprunt; }
+    public static Livre restaurer(
+            Isbn isbn,
+            String titre,
+            StatutLivre statut,
+            String emprunteur,
+            LocalDate dateEmprunt
+    ) {
+        Livre livre = new Livre(isbn, titre);
+        livre.statut = statut;
+        livre.emprunteur = emprunteur;
+        livre.dateEmprunt = dateEmprunt;
+        return livre;
+    }
+
+    public Isbn getIsbn() {
+        return isbn;
+    }
+
+    public String getTitre() {
+        return titre;
+    }
+
+    public StatutLivre getStatut() {
+        return statut;
+    }
+
+    public String getEmprunteur() {
+        return emprunteur;
+    }
+
+    public LocalDate getDateEmprunt() {
+        return dateEmprunt;
+    }
 }
 
