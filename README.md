@@ -1,0 +1,157 @@
+# library-management
+
+Démo d'**architecture hexagonale** (ports & adapters) en Java / Spring Boot, réalisée pour la chaîne YouTube **@CodewithKani**.
+
+Le métier : une petite bibliothèque où l'on ajoute, emprunte, rend et retire des livres.
+
+## L'idée en un schéma
+
+```
+              ┌──────────────── infrastructure ────────────────┐
+              │                                                │
+  HTTP ──▶ LivreController ──▶ ┌──────── domain ─────────┐     │
+              │   (adapter in) │  ports in (5 use cases) │     │
+              │                │           │             │     │
+              │                │  LivreApplicationService│     │
+              │                │           │             │     │
+              │                │  Livre · Isbn · Statut  │     │
+              │                │           │             │     │
+              │                │  port out (Repository)  │     │
+              │                └───────────┬─────────────┘     │
+              │                            ▼                   │
+              │                JpaLivreRepositoryAdapter ──▶ H2│
+              │                       (adapter out)            │
+              └────────────────────────────────────────────────┘
+```
+
+- Le **domaine** contient les règles métier. Il ne dépend de rien : ni Spring, ni JPA.
+- L'**infrastructure** branche le domaine sur le monde extérieur : REST en entrée, base de données en sortie.
+- Le domaine définit des **ports** (interfaces). L'infrastructure fournit les **adapters** qui les implémentent.
+
+## Structure
+
+```
+library-management/
+├── pom.xml                       pom parent : Java 25, versions, JUnit, AssertJ
+├── domain/                       zéro dépendance (verrouillé par maven-enforcer)
+│   └── com.aka.library
+│       ├── domain.model          Livre, Isbn, StatutLivre
+│       ├── domain.exception      exceptions métier
+│       ├── domain.port.in        AjouterLivre, ConsulterLivre, EmprunterLivre, RendreLivre, RetirerLivre
+│       ├── domain.port.out       LivreRepositoryPort
+│       └── application.service   LivreApplicationService
+└── infrastructure/               Spring Boot 4.2
+    └── com.aka.library
+        ├── LibraryManagementApplication
+        └── infrastructure
+            ├── configuration     ApplicationConfiguration (câblage du domaine)
+            ├── adapter.in.web    LivreController, DTOs, GlobalExceptionHandler
+            ├── adapter.out       JpaLivreRepositoryAdapter
+            └── persistence       LivreJpaEntity, SpringDataLivreRepository
+```
+
+## Règles métier
+
+| Statut | Emprunter | Rendre | Retirer |
+|---|---|---|---|
+| DISPONIBLE | ✅ | ❌ | ✅ |
+| EMPRUNTE | ❌ | ✅ | ❌ |
+| RETIRE | ❌ | ❌ | ❌ (état final) |
+
+- On n'emprunte pas un livre déjà emprunté ; on ne rend pas un livre non emprunté.
+- On ne retire qu'un livre disponible, et un livre retiré l'est définitivement.
+- Le nom de l'emprunteur est obligatoire.
+- L'ISBN est un ISBN-13 valide : 13 chiffres, tirets acceptés, clé de contrôle vérifiée.
+
+## Prérequis
+
+- Java 25
+- Maven 3.9+
+
+## Lancer le projet
+
+```bash
+mvn clean package
+java -jar infrastructure/target/infrastructure-0.0.1-SNAPSHOT.jar
+```
+
+L'API écoute sur `http://localhost:8080`. La base H2 est en mémoire et repart à vide à chaque démarrage.
+
+## API
+
+| Verbe | URL | Action | Réponse |
+|---|---|---|---|
+| POST | `/api/livres` | ajouter un livre | 201 + livre |
+| GET | `/api/livres/{isbn}` | consulter un livre | 200 + livre |
+| POST | `/api/livres/{isbn}/emprunt` | emprunter | 204 |
+| POST | `/api/livres/{isbn}/retour` | rendre | 204 |
+| POST | `/api/livres/{isbn}/retrait` | retirer | 204 |
+
+Les erreurs renvoient un JSON uniforme `{statut, erreur, message, horodatage}` :
+
+| Cas | Code |
+|---|---|
+| Livre introuvable | 404 |
+| Livre déjà existant, transition interdite | 409 |
+| ISBN invalide, champ obligatoire manquant | 400 |
+
+## Démo : cycle complet
+
+```bash
+# 1. Ajouter un livre (l'ISBN est normalisé : les tirets disparaissent)
+curl -i -X POST localhost:8080/api/livres \
+  -H "Content-Type: application/json" \
+  -d '{"isbn":"978-2-07-036822-8","titre":"Le Petit Prince"}'
+
+# 2. L'emprunter
+curl -i -X POST localhost:8080/api/livres/9782070368228/emprunt \
+  -H "Content-Type: application/json" \
+  -d '{"emprunteur":"Arnaud"}'
+
+# 3. Le consulter : statut EMPRUNTE, emprunteur et date du jour
+curl -i localhost:8080/api/livres/9782070368228
+
+# 4. Le rendre
+curl -i -X POST localhost:8080/api/livres/9782070368228/retour
+
+# 5. Le retirer
+curl -i -X POST localhost:8080/api/livres/9782070368228/retrait
+```
+
+## Démo : cas d'erreur
+
+```bash
+# 409 : emprunter un livre retiré (à lancer après le cycle complet)
+curl -i -X POST localhost:8080/api/livres/9782070368228/emprunt \
+  -H "Content-Type: application/json" \
+  -d '{"emprunteur":"Linda"}'
+
+# 404 : ISBN valide mais inconnu
+curl -i localhost:8080/api/livres/9780306406157
+
+# 400 : ISBN avec une clé de contrôle fausse
+curl -i localhost:8080/api/livres/9782070368229
+```
+
+## Tests
+
+```bash
+mvn test
+```
+
+12 tests unitaires sur le domaine, sans Spring ni Mockito :
+- `IsbnTest` : normalisation, format, clé de contrôle ;
+- `LivreTest` : emprunt, retour, retrait et transitions interdites ;
+- `LivreApplicationServiceTest` : le service, avec un `InMemoryLivreRepository` (une `HashMap`) et une horloge figée (`Clock.fixed`).
+
+## Étapes de la vidéo
+
+Chaque étape est taguée : `git checkout etape-N` ramène le projet à cet état.
+
+| Tag | Contenu |
+|---|---|
+| `etape-1` | Le domaine : modèle, ports, service |
+| `etape-2` | L'infrastructure : REST, JPA, H2, configuration |
+| `etape-3` | Les tests unitaires du domaine |
+| `etape-4` | La gestion des erreurs HTTP |
+| `etape-5` | Ce README |
