@@ -1,3 +1,5 @@
+[![Board Status](https://dev.azure.com/Kanindaarnaud/12ad4154-71ae-4d17-a501-5a3ec34b33c2/81dfd0ba-51fa-484c-ba12-532327c46d96/_apis/work/boardbadge/92e54a38-0dc5-4470-8d28-a0cac82c3ced)](https://dev.azure.com/Kanindaarnaud/12ad4154-71ae-4d17-a501-5a3ec34b33c2/_boards/board/t/81dfd0ba-51fa-484c-ba12-532327c46d96/Stories/)
+
 # library-management
 
 Démo d'**architecture hexagonale** (ports & adapters) en Java / Spring Boot, réalisée pour la chaîne YouTube **@CodewithKani**.
