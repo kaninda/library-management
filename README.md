@@ -165,3 +165,4 @@ Chaque étape est taguée : `git checkout etape-N` ramène le projet à cet éta
 - Backlog : Epic #28 > Feature M1 #29 > Stories #37, #38.
 - Chaque commit/PR référence un work item avec `AB#<id>`.
 - `Fixes AB#<id>` dans une PR fusionnée ferme la story automatiquement.
+- Stories #37 et #38 fermées automatiquement par une PR « Fixes AB# ». 
