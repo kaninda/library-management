@@ -157,3 +157,11 @@ Chaque étape est taguée : `git checkout etape-N` ramène le projet à cet éta
 | `etape-3` | Les tests unitaires du domaine |
 | `etape-4` | La gestion des erreurs HTTP |
 | `etape-5` | Ce README |
+
+## Chaîne de livraison sécurisée
+
+### M1 — Traçabilité Azure Boards ↔ GitHub
+- App GitHub « Azure Boards » installée sur ce seul repo (moindre privilège).
+- Backlog : Epic #28 > Feature M1 #29 > Stories #37, #38.
+- Chaque commit/PR référence un work item avec `AB#<id>`.
+- `Fixes AB#<id>` dans une PR fusionnée ferme la story automatiquement.
