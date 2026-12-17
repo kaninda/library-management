@@ -1,0 +1,20 @@
+name: check-ab
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+    branches: [main]
+jobs:
+  ab-link:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Vérifier la référence AB#
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          if printf '%s\n%s' "$TITLE" "$BODY" | grep -Eq 'AB#[0-9]+'; then
+            echo "Work item lié trouvé"
+          else
+            echo "::error::La PR doit référencer un work item (AB#123) dans le titre ou la description"
+            exit 1
+          fi
