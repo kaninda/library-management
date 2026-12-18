@@ -1,0 +1,24 @@
+trigger:
+  branches:
+    include: [main]
+
+pr:
+  branches:
+    include: [main]
+
+pool:
+  vmImage: ubuntu-24.04
+
+steps:
+  - task: JavaToolInstaller@1
+    displayName: Choisir le JDK 25
+    inputs:
+      versionSpec: '25'
+      jdkArchitectureOption: x64
+      jdkSourceOption: PreInstalled
+
+  - script: mvn -version
+    displayName: Afficher les versions
+
+  - script: mvn -B clean verify
+    displayName: Compiler et tester
