@@ -172,4 +172,13 @@ Chaque étape est taguée : `git checkout etape-N` ramène le projet à cet éta
 - Status check obligatoire `ab-link` (GitHub Actions, `.github/workflows/check-ab.yml`) : la PR doit référencer un work item `AB#<id>` dans le titre ou la description.
 - Relecture : 0 approbation (lab mono-développeur, GitHub interdit l'auto-approbation). En contexte régulé : ≥ 1 approbation + `CODEOWNERS` sur `.github/` (principe des quatre yeux).
 - Story #39 (Feature M2 #30) fermée par la PR #3 « Fixes AB#39 ».
-- À venir (M3) : status check du pipeline Azure ajouté au même ruleset.
+
+
+### M3 — Build et scans (Azure Pipelines)
+- Pipeline `azure-pipelines.yml` lancé sur chaque PR vers `main` et après chaque merge, découpé en templates (`templates/`).
+- Secrets : Gitleaks sur tout l'historique Git.
+- Build Maven (JDK 25), 12 tests, couverture du domaine de 80 % (build rouge sous 75 %).
+- SBOM CycloneDX archivé à chaque run, puis scanné par Trivy : rouge si une faille HIGH ou CRITICAL a un correctif.
+- Gitleaks et Trivy : versions figées et empreintes SHA-256 vérifiées.
+- Check `kaninda.library-management` obligatoire dans le ruleset `protect-main`.
+- Story #40 (Feature M3 #31) fermée par la PR #5 « Fixes AB#40 ».
