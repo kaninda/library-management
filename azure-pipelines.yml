@@ -10,6 +10,19 @@ pool:
   vmImage: ubuntu-24.04
 
 steps:
+  - checkout: self
+    fetchDepth: 0
+
+  - script: |
+      set -euo pipefail
+      F=gitleaks_8.30.1_linux_x64.tar.gz
+      curl -fsSLO https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/$F
+      echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $F" | sha256sum -c -
+      tar xzf $F gitleaks
+      ./gitleaks git --redact --verbose "$(Build.SourcesDirectory)"
+    displayName: Chercher les secrets
+    workingDirectory: $(Agent.TempDirectory)
+
   - task: JavaToolInstaller@1
     displayName: Choisir le JDK 25
     inputs:
@@ -49,15 +62,3 @@ steps:
     displayName: Scanner les dépendances
     workingDirectory: $(Agent.TempDirectory)
 
-  - checkout: self
-    fetchDepth: 0
-
-  - script: |
-      set -euo pipefail
-      F=gitleaks_8.30.1_linux_x64.tar.gz
-      curl -fsSLO https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/$F
-      echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $F" | sha256sum -c -
-      tar xzf $F gitleaks
-      ./gitleaks git --redact --verbose "$(Build.SourcesDirectory)"
-    displayName: Chercher les secrets
-    workingDirectory: $(Agent.TempDirectory)
