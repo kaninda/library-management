@@ -20,8 +20,8 @@ steps:
   - script: mvn -version
     displayName: Afficher les versions
 
-  - script: mvn -B clean verify
-    displayName: Compiler et tester
+  - script: mvn -B clean verify org.cyclonedx:cyclonedx-maven-plugin:2.9.3:makeAggregateBom -DschemaVersion=1.6
+    displayName: Compiler, tester et créer le SBOM
 
   - task: PublishTestResults@2
     displayName: Publier les tests
@@ -34,3 +34,17 @@ steps:
     displayName: Publier la couverture
     inputs:
       summaryFileLocation: 'domain/target/site/jacoco/jacoco.xml'
+
+  - publish: target/bom.json
+    artifact: sbom
+    displayName: Archiver le SBOM
+
+  - script: |
+      set -euo pipefail
+      F=trivy_0.76.1_Linux-64bit.tar.gz
+      curl -fsSLO https://github.com/aquasecurity/trivy/releases/download/v0.76.1/$F
+      echo "c7cbe3137fb8a48a17574bede3dd6beb16742d1e9772929940fc90082c39d9c0  $F" | sha256sum -c -
+      tar xzf $F trivy
+      ./trivy sbom --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$(Build.SourcesDirectory)/target/bom.json"
+    displayName: Scanner les dépendances
+    workingDirectory: $(Agent.TempDirectory)
