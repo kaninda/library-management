@@ -166,3 +166,10 @@ Chaque étape est taguée : `git checkout etape-N` ramène le projet à cet éta
 - Chaque commit/PR référence un work item avec `AB#<id>`.
 - `Fixes AB#<id>` dans une PR fusionnée ferme la story automatiquement.
 - Stories #37 et #38 fermées automatiquement par une PR « Fixes AB# ». 
+
+### M2 — Protection de `main` (Pull request)
+- Ruleset GitHub `protect-main` sur la branche par défaut : PR obligatoire, pas de push direct, pas de force push ni de suppression, aucun bypass (admins compris).
+- Status check obligatoire `ab-link` (GitHub Actions, `.github/workflows/check-ab.yml`) : la PR doit référencer un work item `AB#<id>` dans le titre ou la description.
+- Relecture : 0 approbation (lab mono-développeur, GitHub interdit l'auto-approbation). En contexte régulé : ≥ 1 approbation + `CODEOWNERS` sur `.github/` (principe des quatre yeux).
+- Story #39 (Feature M2 #30) fermée par la PR #3 « Fixes AB#39 ».
+- À venir (M3) : status check du pipeline Azure ajouté au même ruleset.
