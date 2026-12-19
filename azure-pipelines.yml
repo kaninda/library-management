@@ -1,0 +1,21 @@
+trigger:
+  branches:
+    include: [main]
+
+pr:
+  branches:
+    include: [main]
+
+pool:
+  vmImage: ubuntu-24.04
+
+steps:
+  - checkout: self
+    fetchDepth: 0
+
+  - template: templates/secrets.yml
+  - template: templates/build.yml
+  - template: templates/dependances.yml
+
+
+

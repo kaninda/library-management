@@ -1,0 +1,25 @@
+steps:
+  - task: JavaToolInstaller@1
+    displayName: Choisir le JDK 25
+    inputs:
+      versionSpec: '25'
+      jdkArchitectureOption: x64
+      jdkSourceOption: PreInstalled
+
+  - script: mvn -version
+    displayName: Afficher les versions
+
+  - script: mvn -B clean verify org.cyclonedx:cyclonedx-maven-plugin:2.9.3:makeAggregateBom -DschemaVersion=1.6
+    displayName: Compiler, tester et créer le SBOM
+
+  - task: PublishTestResults@2
+    displayName: Publier les tests
+    condition: succeededOrFailed()
+    inputs:
+      testResultsFiles: '**/surefire-reports/TEST-*.xml'
+      failTaskOnMissingResultsFile: true
+
+  - task: PublishCodeCoverageResults@2
+    displayName: Publier la couverture
+    inputs:
+      summaryFileLocation: 'domain/target/site/jacoco/jacoco.xml'
