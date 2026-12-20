@@ -9,6 +9,10 @@ steps:
   - script: mvn -version
     displayName: Afficher les versions
 
+  # Le jar porte la même version que le run et que l'image
+  - script: mvn -B org.codehaus.mojo:versions-maven-plugin:2.18.0:set -DnewVersion=$(Build.BuildNumber) -DgenerateBackupPoms=false
+    displayName: Appliquer la version
+
   - script: mvn -B clean verify org.cyclonedx:cyclonedx-maven-plugin:2.9.3:makeAggregateBom -DschemaVersion=1.6
     displayName: Compiler, tester et créer le SBOM
 

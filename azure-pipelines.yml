@@ -1,3 +1,5 @@
+name: 0.1.$(Rev:r)
+
 trigger:
   branches:
     include: [main]
@@ -9,6 +11,10 @@ pr:
 pool:
   vmImage: ubuntu-24.04
 
+variables:
+  # Adresse complète de l'image, avec sa version unique
+  imageComplete: acrlibrary4me4db.azurecr.io/library-management:$(Build.BuildNumber)
+
 steps:
   - checkout: self
     fetchDepth: 0
@@ -16,6 +22,8 @@ steps:
   - template: templates/secrets.yml
   - template: templates/build.yml
   - template: templates/dependances.yml
+  - template: templates/image.yml
+  - template: templates/jar.yml
 
 
 
