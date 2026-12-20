@@ -45,3 +45,17 @@ resource "azurerm_container_registry" "acr" {
 output "acr_login_server" {
   value = azurerm_container_registry.acr.login_server
 }
+
+# Retrouve le badge créé par bootstrap, sans le modifier
+data "azurerm_user_assigned_identity" "pipeline" {
+  name                = "id-library-pipeline"
+  resource_group_name = "rg-library-tfstate"
+}
+
+# Donne au badge un seul droit : pousser et lire des images dans cet ACR
+resource "azurerm_role_assignment" "pipeline_push" {
+  scope                = azurerm_container_registry.acr.id
+  role_definition_name = "AcrPush"
+  principal_id         = data.azurerm_user_assigned_identity.pipeline.principal_id
+  principal_type       = "ServicePrincipal"
+}
