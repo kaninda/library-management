@@ -1,0 +1,17 @@
+steps:
+  # Uniquement sur main : donne à Maven l'accès au feed
+  - task: MavenAuthenticate@0
+    displayName: Se connecter au feed
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    inputs:
+      artifactsFeeds: library-maven
+
+  # Publie le pom parent (le jar y fait référence), puis le jar déjà testé
+  - script: |
+      set -euo pipefail
+      FEED=https://pkgs.dev.azure.com/Kanindaarnaud/library-management/_packaging/library-maven/maven/v1
+      DEPLOY="mvn -B -N org.apache.maven.plugins:maven-deploy-plugin:3.1.4:deploy-file -DrepositoryId=library-maven -Durl=$FEED"
+      $DEPLOY -Dfile=pom.xml -DpomFile=pom.xml
+      $DEPLOY -Dfile=domain/target/domain-$(Build.BuildNumber).jar -DpomFile=domain/pom.xml
+    displayName: Publier le jar domain
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))

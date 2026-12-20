@@ -23,6 +23,7 @@ steps:
   - template: templates/build.yml
   - template: templates/dependances.yml
   - template: templates/image.yml
+  - template: templates/jar.yml
 
 
 
