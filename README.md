@@ -182,3 +182,13 @@ Chaque étape est taguée : `git checkout etape-N` ramène le projet à cet éta
 - Gitleaks et Trivy : versions figées et empreintes SHA-256 vérifiées.
 - Check `kaninda.library-management` obligatoire dans le ruleset `protect-main`.
 - Story #40 (Feature M3 #31) fermée par la PR #5 « Fixes AB#40 ».
+
+### M4 — Artefacts versionnés (ACR et Azure Artifacts)
+- Une seule version par run (`0.1.N`), portée par le run, l'image et le jar.
+- Infra en Terraform : `infra/bootstrap` (state distant, identité du pipeline, feed ; durable) et `infra` (groupe de ressources, ACR ; détruit en fin de session).
+- Connexion Azure DevOps → Azure par identité fédérée : aucun mot de passe stocké, un seul droit (`AcrPush` sur l'ACR).
+- Image : jar déjà testé, base Alpine à jour, utilisateur non root, scannée par Trivy avant publication.
+- Jar `domain` publié dans le feed Azure Artifacts `library-maven`.
+- Publication uniquement depuis `main` ; sur une PR, tout est construit et contrôlé, rien n'est publié.
+- Étapes manuelles : `az login`, puis `terraform apply` dans `infra/bootstrap` (une fois) et dans `infra` (à chaque session).
+- Story #41 (Feature M4 #32) fermée par la PR #6 « Fixes AB#41 ».
