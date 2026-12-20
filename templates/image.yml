@@ -1,0 +1,28 @@
+steps:
+  # 1. Emballe le jar déjà testé. Les labels relient l'image à son commit.
+  - script: |
+      docker build \
+        --label org.opencontainers.image.version=$(Build.BuildNumber) \
+        --label org.opencontainers.image.revision=$(Build.SourceVersion) \
+        -t $(imageComplete) .
+    displayName: Construire l'image
+
+  # 2. Réutilise Trivy, déjà téléchargé par templates/dependances.yml
+  - script: ./trivy image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 $(imageComplete)
+    displayName: Scanner l'image
+    workingDirectory: $(Agent.TempDirectory)
+
+  # 3. Uniquement sur main : se connecte avec le badge, puis pousse l'image
+  - task: AzureCLI@2
+    displayName: Publier l'image dans l'ACR
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    inputs:
+      azureSubscription: sc-azure-library
+      scriptType: bash
+      scriptLocation: inlineScript
+      inlineScript: |
+        set -euo pipefail
+        az acr login --name acrlibrary4me4db
+        docker push $(imageComplete)
+        # Affiche l'empreinte sha256, la preuve du contenu exact
+        docker inspect --format '{{index .RepoDigests 0}}' $(imageComplete)

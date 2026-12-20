@@ -1,3 +1,5 @@
+name: 0.1.$(Rev:r)
+
 trigger:
   branches:
     include: [main]
@@ -16,6 +18,7 @@ steps:
   - template: templates/secrets.yml
   - template: templates/build.yml
   - template: templates/dependances.yml
+  - template: templates/image.yml
 
 
 
