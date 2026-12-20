@@ -13,6 +13,10 @@ terraform {
       source  = "hashicorp/random"
       version = "~> 3.6"
     }
+    azuredevops = {
+      source  = "microsoft/azuredevops"
+      version = "~> 1.16"
+    }
   }
 }
 
@@ -22,7 +26,7 @@ provider "azurerm" {
   storage_use_azuread = true
 
   # Active le service Stockage dans l'abonnement, si ce n'est pas déjà fait
-  resource_providers_to_register = ["Microsoft.Storage"]
+  resource_providers_to_register = ["Microsoft.Storage", "Microsoft.ManagedIdentity"]
 
   features {
     storage {
