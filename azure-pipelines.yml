@@ -15,15 +15,51 @@ variables:
   # Adresse complète de l'image, avec sa version unique
   imageComplete: acrlibrary4me4db.azurecr.io/library-management:$(Build.BuildNumber)
 
-steps:
-  - checkout: self
-    fetchDepth: 0
+stages:
+  - stage: Build
+    jobs:
+      - job: Job
+        pool:
+          vmImage: ubuntu-24.04
+        steps:
+          - checkout: self
+            fetchDepth: 0
 
-  - template: templates/secrets.yml
-  - template: templates/build.yml
-  - template: templates/dependances.yml
-  - template: templates/image.yml
-  - template: templates/jar.yml
+          - template: templates/secrets.yml
+          - template: templates/build.yml
+          - template: templates/dependances.yml
+          - template: templates/image.yml
+          - template: templates/jar.yml
 
 
-
+  - stage: DeployStaging
+    dependsOn: Build
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    jobs:
+      - deployment: Staging
+        environment: staging
+        pool:
+          vmImage: ubuntu-24.04
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - download: none
+                - task: AzureCLI@2
+                  displayName: Déployer en staging (par digest)
+                  inputs:
+                    azureSubscription: sc-azure-library
+                    scriptType: bash
+                    scriptLocation: inlineScript
+                    inlineScript: |
+                      set -euo pipefail
+                      az config set extension.use_dynamic_install=yes_without_prompt
+                      ACR=acrlibrary4me4db
+                      TAG=$(Build.BuildNumber)
+                      DIGEST=$(az acr repository show -n $ACR \
+                        --image library-management:$TAG --query digest -o tsv)
+                      echo "Déploiement de library-management:$TAG → $DIGEST"
+                      az containerapp update -n ca-library-staging -g rg-library \
+                        --image $ACR.azurecr.io/library-management@$DIGEST
+                      az containerapp show -n ca-library-staging -g rg-library \
+                        --query "properties.latestRevisionName" -o tsv

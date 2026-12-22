@@ -192,3 +192,31 @@ Chaque étape est taguée : `git checkout etape-N` ramène le projet à cet éta
 - Publication uniquement depuis `main` ; sur une PR, tout est construit et contrôlé, rien n'est publié.
 - Étapes manuelles : `az login`, puis `terraform apply` dans `infra/bootstrap` (une fois) et dans `infra` (à chaque session).
 - Story #41 (Feature M4 #32) fermée par la PR #6 « Fixes AB#41 ».
+## M5 — Staging (Container Apps + Key Vault)
+
+**But** : déployer automatiquement chaque version fusionnée sur `main` dans un
+environnement de répétition, par digest, sans mot de passe dans le code.
+
+**Ce qui est créé (Terraform, `infra/staging.tf`)**
+- `id-library-app` : identité managée de l'application (`AcrPull` sur l'ACR, lecture seule sur Key Vault)
+- `kv-library-<suffixe>` : Key Vault, secret `datasource-password` (généré par Terraform)
+- `cae-library` : environnement Container Apps
+- `ca-library-staging` : Container App (1 réplica, H2 en mémoire, port 8080)
+- Rôle `Contributor` sur la Container App pour l'identité du pipeline
+
+**Pipeline** : stage `DeployStaging` (environment `staging`, uniquement sur `main`) :
+tag `0.1.N` → digest dans l'ACR → `az containerapp update --image …@sha256:…`.
+
+**Prérequis manuels (une fois par abonnement)**
+- `az provider register --namespace Microsoft.App`
+
+**Création initiale** (une image doit déjà exister dans l'ACR)
+```bash
+cd infra
+terraform apply -var "image=acrlibrary4me4db.azurecr.io/library-management@sha256:<digest>"
+```
+Ensuite, l'image est gérée par le pipeline (`ignore_changes` côté Terraform).
+
+**Fin de session** : `terraform destroy -var "image=…"` dans `infra/` (jamais dans `infra/bootstrap`).
+
+**Choix** : H2 plutôt que PostgreSQL (app inchangée, gratuit) ; Container Apps plutôt qu'AKS (PaaS, coût ≈ 0 en démo).
