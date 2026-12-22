@@ -25,11 +25,11 @@ resource "azurerm_role_assignment" "app_acrpull" {
 
 # Key Vault minimal (access policies : pas de délai de propagation RBAC)
 resource "azurerm_key_vault" "kv" {
-  name                = "kv-library-4me4db"
-  resource_group_name = azurerm_resource_group.app.name
-  location            = azurerm_resource_group.app.location
-  tenant_id           = data.azurerm_client_config.current.tenant_id
-  sku_name            = "standard"
+  name                       = "kv-library-4me4db"
+  resource_group_name        = azurerm_resource_group.app.name
+  location                   = azurerm_resource_group.app.location
+  tenant_id                  = data.azurerm_client_config.current.tenant_id
+  sku_name                   = "standard"
   rbac_authorization_enabled = false
 
   access_policy { # toi (Terraform écrit le secret)
