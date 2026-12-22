@@ -235,3 +235,20 @@ Le même template `templates/deploiement.yml` sert aux deux déploiements.
 **Avant un apply dans `infra/bootstrap`** : `export TF_VAR_approbateur='<e-mail Azure DevOps>'`
 
 **Choix** : projet solo, donc `requester_can_approve = true` ; en entreprise, `false` (quatre yeux).
+
+## M7 — Monitoring (App Insights + alerte)
+
+**But** : voir ce qui se passe en staging et en production, et être prévenu quand des requêtes échouent en production.
+
+**Ce qui est créé (Terraform, `infra/monitoring.tf`)**
+- `log-library` et `appi-library` : stockage et App Insights, communs aux deux environnements (plafond 0,15 Go par jour)
+- Secret `appinsights-connection-string` dans Key Vault, lu par l'identité de l'application
+- `alerte-prod-requetes-en-echec` : plus de 5 requêtes en échec en 5 minutes sur `library-prod` → e-mail (`ag-library`)
+
+**Image** : agent Java App Insights 3.7.11, empreinte SHA-256 vérifiée, code de l'application inchangé.
+
+**Avant un apply** : `export TF_VAR_alerte_email='<e-mail>'`
+
+**Étape manuelle** : confirmer l'adresse avec le code envoyé par Azure.
+
+**Avant un destroy** : supprimer à la main le groupe d'action « Application Insights Smart Detection », créé par Azure hors Terraform.
