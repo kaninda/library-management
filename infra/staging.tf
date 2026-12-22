@@ -79,6 +79,12 @@ resource "azurerm_container_app" "staging" {
     identity            = azurerm_user_assigned_identity.app.id
   }
 
+  secret {
+    name                = "appinsights"
+    key_vault_secret_id = azurerm_key_vault_secret.appi.versionless_id
+    identity            = azurerm_user_assigned_identity.app.id
+  }
+
   ingress {
     external_enabled = true
     target_port      = 8080
@@ -99,6 +105,14 @@ resource "azurerm_container_app" "staging" {
       env {
         name        = "SPRING_DATASOURCE_PASSWORD"
         secret_name = "datasource-password"
+      }
+      env {
+        name        = "APPLICATIONINSIGHTS_CONNECTION_STRING"
+        secret_name = "appinsights"
+      }
+      env {
+        name  = "APPLICATIONINSIGHTS_ROLE_NAME"
+        value = "library-staging" # nom affiché dans App Insights
       }
     }
   }

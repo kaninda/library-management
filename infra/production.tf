@@ -35,6 +35,12 @@ resource "azurerm_container_app" "prod" {
     identity            = azurerm_user_assigned_identity.app.id
   }
 
+  secret {
+    name                = "appinsights"
+    key_vault_secret_id = azurerm_key_vault_secret.appi.versionless_id
+    identity            = azurerm_user_assigned_identity.app.id
+  }
+
   # Adresse publique en HTTPS
   ingress {
     external_enabled = true
@@ -56,6 +62,14 @@ resource "azurerm_container_app" "prod" {
       env {
         name        = "SPRING_DATASOURCE_PASSWORD"
         secret_name = "datasource-password"
+      }
+      env {
+        name        = "APPLICATIONINSIGHTS_CONNECTION_STRING"
+        secret_name = "appinsights"
+      }
+      env {
+        name  = "APPLICATIONINSIGHTS_ROLE_NAME"
+        value = "library-prod" # nom affiché dans App Insights
       }
     }
   }
