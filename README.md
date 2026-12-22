@@ -220,3 +220,18 @@ Ensuite, l'image est gérée par le pipeline (`ignore_changes` côté Terraform)
 **Fin de session** : `terraform destroy -var "image=…"` dans `infra/` (jamais dans `infra/bootstrap`).
 
 **Choix** : H2 plutôt que PostgreSQL (app inchangée, gratuit) ; Container Apps plutôt qu'AKS (PaaS, coût ≈ 0 en démo).
+
+## M6 — Approbation et production
+
+**But** : ne livrer en production que ce qui a été testé en staging et approuvé par une personne.
+
+**Ce qui est créé (Terraform)**
+- `infra/bootstrap/environments.tf` : environment `production`, autorisé pour ce seul pipeline, avec approbation (48 h max)
+- `infra/production.tf` : Container App `ca-library-prod`, secret `datasource-password-prod`, rôle `Contributor` du pipeline sur cette app
+
+**Pipeline** : `DeployStaging` → contrôle `/actuator/health` → approbation → `DeployProduction` avec le même digest → contrôle de santé.
+Le même template `templates/deploiement.yml` sert aux deux déploiements.
+
+**Avant un apply dans `infra/bootstrap`** : `export TF_VAR_approbateur='<e-mail Azure DevOps>'`
+
+**Choix** : projet solo, donc `requester_can_approve = true` ; en entreprise, `false` (quatre yeux).

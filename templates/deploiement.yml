@@ -1,0 +1,51 @@
+# Déploie une image par digest, puis contrôle la santé de l'application.
+# Utilisé à l'identique pour staging et pour production.
+parameters:
+  - name: app # nom de la Container App
+    type: string
+  - name: digest # empreinte sha256 de l'image
+    type: string
+
+steps:
+  - task: AzureCLI@2
+    displayName: Déployer ${{ parameters.app }} (par digest)
+    inputs:
+      azureSubscription: sc-azure-library
+      scriptType: bash
+      scriptLocation: inlineScript
+      inlineScript: |
+        set -euo pipefail
+        az config set extension.use_dynamic_install=yes_without_prompt
+        DIGEST="${{ parameters.digest }}"
+        # Refuse de continuer si le digest n'a pas été transmis
+        [[ "$DIGEST" == sha256:* ]] || { echo "Digest absent ou invalide"; exit 1; }
+        echo "Déploiement de $DIGEST sur ${{ parameters.app }}"
+        az containerapp update -n ${{ parameters.app }} -g rg-library \
+          --image acrlibrary4me4db.azurecr.io/library-management@$DIGEST -o none
+
+  - task: AzureCLI@2
+    displayName: Contrôler la santé de ${{ parameters.app }}
+    inputs:
+      azureSubscription: sc-azure-library
+      scriptType: bash
+      scriptLocation: inlineScript
+      inlineScript: |
+        set -euo pipefail
+        az config set extension.use_dynamic_install=yes_without_prompt
+        lire() { az containerapp show -n ${{ parameters.app }} -g rg-library --query "properties.$1" -o tsv; }
+        URL="https://$(lire configuration.ingress.fqdn)/actuator/health"
+        # 30 essais, 10 secondes entre chaque
+        for i in $(seq 1 30); do
+          DERNIERE=$(lire latestRevisionName)
+          PRETE=$(lire latestReadyRevisionName)
+          REPONSE=$(curl -s --max-time 10 "$URL" || true)
+          echo "Essai $i : dernière=$DERNIERE prête=$PRETE réponse=$REPONSE"
+          # La NOUVELLE révision doit être prête, sinon c'est l'ancienne qui répond
+          if [[ "$DERNIERE" == "$PRETE" && "$REPONSE" == *'"status":"UP"'* ]]; then
+            echo "Santé OK : ${{ parameters.app }} répond UP"
+            exit 0
+          fi
+          sleep 10
+        done
+        echo "Santé KO : ${{ parameters.app }} ne répond pas UP"
+        exit 1
