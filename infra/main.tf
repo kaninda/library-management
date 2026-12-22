@@ -21,9 +21,19 @@ terraform {
 }
 
 provider "azurerm" {
-  # Active le service ACR dans l'abonnement, si ce n'est pas déjà fait
-  resource_providers_to_register = ["Microsoft.ContainerRegistry"]
-  features {}
+  # Active ces services dans l'abonnement, si ce n'est pas déjà fait
+  resource_providers_to_register = [
+    "Microsoft.ContainerRegistry",
+    "Microsoft.OperationalInsights", # Log Analytics
+    "Microsoft.Insights",            # App Insights et alertes
+    "Microsoft.AlertsManagement",    # règle créée par Azure
+  ]
+  features {
+    application_insights {
+      # Pas de règle créée par Azure hors Terraform (gênerait le destroy)
+      disable_generated_rule = true
+    }
+  }
 }
 
 # Groupe de l'application, séparé de celui du state
